@@ -181,6 +181,8 @@
   .pill.lost { background: var(--late-soft); color: var(--late); }
   .tag-late { color: var(--late); font-weight: 700; font-size: 11px; }
   .tag-noq { color: var(--warn); font-weight: 700; font-size: 11px; }
+  .tag-stale { color: var(--warn); font-weight: 700; font-size: 11px; }
+  .stale-date { color: var(--warn); font-weight: 650; }
   .tablefoot { color: var(--ink-faint); font-size: 12px; padding: 12px 2px 0; }
 
   .source { color: var(--ink-faint); font-size: 12px; margin-top: 8px; line-height: 1.5; }
@@ -244,7 +246,8 @@
         <thead>
           <tr>
             <th>Account</th><th>Opportunity</th><th>Owner</th><th>CSM</th>
-            <th>Region</th><th>Stage</th><th class="r">UFR ARR</th><th>Renewal</th><th>Flags</th>
+            <th>Region</th><th>Stage</th><th class="r">UFR ARR</th><th>Renewal</th>
+            <th>Next step</th><th>Flags</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -267,12 +270,26 @@
     return {
       account: r.account || "", opportunity: r.opportunity || "", owner: r.owner || "",
       csm: r.csm || "", region: r.region || "", stage: r.stage || "",
-      ufr: +r.ufrArr || 0, date: d, hasQuote: !!r.hasQuote, status: r.status
+      ufr: +r.ufrArr || 0, date: d, hasQuote: !!r.hasQuote, status: r.status,
+      late: r.late, nextStep: r.nextStep ? new Date(r.nextStep + "T00:00:00") : null
     };
   });
   var asOf = new Date(D.dataAsOf + "T00:00:00");
+  var staleDays = D.staleNextStepDays || 0;
 
-  function isLate(r) { return r.status === "open" && r.date && r.date < asOf; }
+  // Prefer the report's explicit Late? flag; fall back to a date test.
+  function isLate(r) {
+    if (r.status !== "open") return false;
+    if (r.late === true) return true;
+    if (r.late === false) return false;
+    return !!(r.date && r.date < asOf);
+  }
+  function daysSince(d) { return d ? Math.floor((asOf - d) / 86400000) : null; }
+  function isStale(r) {
+    if (r.status !== "open" || !staleDays) return false;
+    var ds = daysSince(r.nextStep);
+    return ds === null || ds > staleDays;
+  }
   function fmtMoney(n) {
     return "$" + Math.round(n).toLocaleString("en-US");
   }
@@ -447,13 +464,16 @@
     var tb = document.getElementById("tbody");
     var sorted = data.slice().sort(function (a, b) { return b.ufr - a.ufr; });
     if (!sorted.length) {
-      tb.innerHTML = '<tr><td colspan="9" class="empty">No opportunities match these filters</td></tr>';
+      tb.innerHTML = '<tr><td colspan="10" class="empty">No opportunities match these filters</td></tr>';
     } else {
       tb.innerHTML = sorted.map(function (r) {
         var flags = [];
         if (isLate(r)) flags.push('<span class="tag-late">LATE</span>');
         if (r.status === "open" && !r.hasQuote) flags.push('<span class="tag-noq">NO QUOTE</span>');
+        if (isStale(r)) flags.push('<span class="tag-stale">STALE</span>');
         var pillCls = r.status;
+        var nextCell = fmtDate(r.nextStep);
+        if (isStale(r) && r.nextStep) nextCell = '<span class="stale-date">' + nextCell + "</span>";
         return "<tr>" +
           '<td class="acct">' + esc(r.account) + "</td>" +
           "<td>" + esc(r.opportunity) + "</td>" +
@@ -463,6 +483,7 @@
           '<td><span class="pill ' + pillCls + '">' + esc(r.stage) + "</span></td>" +
           '<td class="r num">' + fmtMoney(r.ufr) + "</td>" +
           "<td>" + fmtDate(r.date) + "</td>" +
+          "<td>" + nextCell + "</td>" +
           "<td>" + (flags.join(" ") || "—") + "</td>" +
           "</tr>";
       }).join("");

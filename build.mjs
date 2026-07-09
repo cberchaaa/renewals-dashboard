@@ -27,25 +27,40 @@ const CONFIG = {
   // Fiscal year starts in February at Qumulo (Q2 FY27 = May–Jul 2026).
   fiscalStartMonth: 2,
   refreshNote: "Auto-refresh · Sun–Fri 8am ET",
+
+  // Only opportunities whose Up for Renewal Date falls in this window are shown
+  // (the export spans the whole fiscal year; the dashboard scopes to the quarter).
+  // Set either bound to null to disable that side of the filter.
+  windowStart: "2026-04-30",
+  windowEnd: "2026-07-31",
+
+  // Flag an open opp whose next steps haven't been touched in this many days.
+  staleNextStepDays: 14,
+
   notesHtml:
     '<strong>Data notes:</strong> "Quoted" uses Primary Quote # as a proxy for quote created/sent — ' +
-    "the report has no quote-sent status. Late = an open renewal whose renewal date has already passed " +
-    "as of the data date.",
+    'the report has no quote-sent status. "Late" uses the report\'s own Late? flag. ' +
+    '"Next step updated" is the Next Steps Last Edit Date.',
   sourceHtml:
     "Source: Salesforce renewals report export · UFR $ = &quot;Up for Renewal ARR&quot; · " +
-    "Fiscal calendar: FY starts February (Q2 FY27 = May–Jul 2026) — configurable in build.mjs.",
+    "Scoped to Up for Renewal Date " +
+    "Apr 30 – Jul 31, 2026 (FY27 Q2) — window configurable in build.mjs.",
 
   // ----- Column mapping: field -> candidate header names in the CSV. -----
+  // Matching is case-insensitive and ignores spaces/underscores/#; first hit wins.
   columns: {
     account:     ["Account Name", "Account"],
     opportunity: ["Opportunity Name", "Opportunity"],
     owner:       ["Opportunity Owner", "Owner"],
-    csm:         ["CSM", "Customer Success Manager", "CSM Name"],
-    region:      ["Region", "Territory", "Sales Region", "Opportunity Region"],
+    // NOTE: in this report the CSM lives under this oddly-named column.
+    csm:         ["Opportunity : Account Name : Assigned CSM-New", "Assigned CSM-New", "CSM", "Assigned CSM"],
+    region:      ["Qumulo Region", "Region", "Qumulo Territory", "Territory"],
     stage:       ["Stage", "Opportunity Stage", "Stage Name"],
-    ufrArr:      ["Up for Renewal ARR", "UFR ARR", "Renewal ARR", "ARR"],
-    renewalDate: ["Renewal Date", "Close Date", "Contract End Date", "Renewal/Close Date"],
-    quote:       ["Primary Quote #", "Primary Quote", "Primary Quote Number", "Quote #"],
+    ufrArr:      ["Up for Renewal ARR", "UFR ARR", "Renewal ARR"],
+    renewalDate: ["Up for Renewal Date", "Renewal Date", "Close Date"],
+    quote:       ["Primary Quote", "Primary Quote #", "Primary Quote Number", "Quote #"],
+    late:        ["Late?", "Late"],
+    nextStep:    ["Next Steps Last Edit Date", "Next Step Last Modified Date", "Last Activity"],
   },
 
   // ----- Stage -> status classification (regex, case-insensitive). -----
@@ -55,6 +70,18 @@ const CONFIG = {
     // anything else is treated as "open"
   },
 };
+
+// ---------- read + decode (Salesforce exports are often Windows-1252) ----------
+function readCsv(path) {
+  const buf = readFileSync(path);
+  try {
+    // Strict UTF-8: throws on invalid bytes, so we can detect a non-UTF-8 file.
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    console.warn("  note: input is not valid UTF-8 — decoding as Windows-1252.");
+    return new TextDecoder("windows-1252").decode(buf);
+  }
+}
 
 // ---------- tiny CSV parser (handles quotes, commas, newlines) ----------
 function parseCSV(text) {
@@ -135,7 +162,7 @@ function main() {
   }
   const outPath = outPathArg || join(__dirname, "dist", "dashboard.html");
 
-  const csv = readFileSync(inPath, "utf8");
+  const csv = readCsv(inPath);
   const table = parseCSV(csv);
   if (table.length < 2) { console.error("CSV has no data rows."); process.exit(1); }
 
@@ -155,8 +182,9 @@ function main() {
 
   const get = (r, f) => (idx[f] === -1 ? "" : (r[idx[f]] || "").trim());
 
-  const rows = table.slice(1).map((r) => {
+  let rows = table.slice(1).map((r) => {
     const stage = get(r, "stage");
+    const lateRaw = get(r, "late");
     return {
       account: get(r, "account"),
       opportunity: get(r, "opportunity"),
@@ -167,9 +195,27 @@ function main() {
       ufrArr: parseMoney(get(r, "ufrArr")),
       renewalDate: parseDate(get(r, "renewalDate")),
       hasQuote: get(r, "quote") !== "",
+      // Explicit Late? flag when the column exists (e.g. "LATE"); else undefined
+      // so the front-end falls back to a date-based test.
+      late: idx.late === -1 ? undefined : /late|yes|true|1/i.test(lateRaw),
+      nextStep: parseDate(get(r, "nextStep")),
       status: classify(stage),
     };
   }).filter((r) => r.account || r.opportunity);
+
+  // Scope to the up-for-renewal window (by renewal date).
+  const totalBeforeWindow = rows.length;
+  const { windowStart, windowEnd } = CONFIG;
+  if (windowStart || windowEnd) {
+    rows = rows.filter((r) => {
+      if (!r.renewalDate) return false;
+      if (windowStart && r.renewalDate < windowStart) return false;
+      if (windowEnd && r.renewalDate > windowEnd) return false;
+      return true;
+    });
+    console.log(`  windowed ${totalBeforeWindow} -> ${rows.length} rows ` +
+      `(Up for Renewal Date ${windowStart || "…"} … ${windowEnd || "…"})`);
+  }
 
   // Data-as-of = today (the day the refresh runs), unless overridden.
   const asOf = process.env.DATA_AS_OF || new Date().toISOString().slice(0, 10);
@@ -182,6 +228,7 @@ function main() {
     windowLabel: CONFIG.windowLabel,
     quarterLabel: CONFIG.quarterLabel,
     fiscalStartMonth: CONFIG.fiscalStartMonth,
+    staleNextStepDays: CONFIG.staleNextStepDays,
     refreshNote: CONFIG.refreshNote,
     notesHtml: CONFIG.notesHtml,
     sourceHtml: CONFIG.sourceHtml,
