@@ -1,0 +1,522 @@
+<title>Renewals Dashboard</title>
+<style>
+  :root {
+    --bg: #eef2fb;
+    --panel: #ffffff;
+    --ink: #0f1e3d;
+    --ink-soft: #47536b;
+    --ink-faint: #7a869c;
+    --line: #e2e8f4;
+    --accent: #1d4ed8;
+    --accent-soft: #e8effd;
+    --late: #dc2626;
+    --late-soft: #fdecec;
+    --won: #16a34a;
+    --won-soft: #e8f6ec;
+    --warn: #b45309;
+    --warn-soft: #fbf0dd;
+    --header-bg: #0f2350;
+    --header-ink: #ffffff;
+    --header-sub: #a9b8d8;
+    --shadow: 0 1px 2px rgba(15,30,61,.06), 0 1px 3px rgba(15,30,61,.05);
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a1120;
+      --panel: #111a2e;
+      --ink: #eef3ff;
+      --ink-soft: #a9b6cf;
+      --ink-faint: #7183a3;
+      --line: #23304b;
+      --accent: #5b8bf0;
+      --accent-soft: #17233f;
+      --late: #f2716b;
+      --late-soft: #2a1618;
+      --won: #4ec37a;
+      --won-soft: #12241a;
+      --warn: #e0a24a;
+      --warn-soft: #251a0f;
+      --header-bg: #0a1428;
+      --header-ink: #ffffff;
+      --header-sub: #8ea0c6;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #eef2fb; --panel: #ffffff; --ink: #0f1e3d; --ink-soft: #47536b; --ink-faint: #7a869c;
+    --line: #e2e8f4; --accent: #1d4ed8; --accent-soft: #e8effd; --late: #dc2626; --late-soft: #fdecec;
+    --won: #16a34a; --won-soft: #e8f6ec; --warn: #b45309; --warn-soft: #fbf0dd;
+    --header-bg: #0f2350; --header-ink: #ffffff; --header-sub: #a9b8d8; --shadow: 0 1px 2px rgba(15,30,61,.06), 0 1px 3px rgba(15,30,61,.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0a1120; --panel: #111a2e; --ink: #eef3ff; --ink-soft: #a9b6cf; --ink-faint: #7183a3;
+    --line: #23304b; --accent: #5b8bf0; --accent-soft: #17233f; --late: #f2716b; --late-soft: #2a1618;
+    --won: #4ec37a; --won-soft: #12241a; --warn: #e0a24a; --warn-soft: #251a0f;
+    --header-bg: #0a1428; --header-ink: #ffffff; --header-sub: #8ea0c6; --shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 56px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  header.masthead {
+    background: var(--header-bg);
+    color: var(--header-ink);
+    padding: 22px 0 26px;
+    margin-bottom: 20px;
+  }
+  .masthead .wrap { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; padding-bottom: 0; }
+  .brand { display: flex; gap: 14px; align-items: center; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 999px; background: var(--accent);
+    display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #fff; flex: none;
+  }
+  .masthead h1 { margin: 0 0 3px; font-size: 22px; font-weight: 750; letter-spacing: -.01em; }
+  .masthead .sub { color: var(--header-sub); font-size: 13px; max-width: 46ch; }
+  .masthead .asof { text-align: right; color: var(--header-sub); font-size: 13px; }
+  .masthead .asof strong { color: var(--header-ink); font-weight: 650; display: block; font-size: 13px; }
+  .badge-proto { display:inline-block; margin-top: 4px; font-size: 11px; letter-spacing:.04em; text-transform: uppercase; color: var(--header-sub); }
+
+  /* Notes */
+  .notes {
+    background: var(--accent-soft); border-left: 4px solid var(--accent);
+    color: var(--ink-soft); border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 22px;
+  }
+  .notes strong { color: var(--ink); }
+  .preview-banner {
+    background: var(--warn-soft); border: 1px solid var(--warn); color: var(--warn);
+    border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 650; margin-bottom: 14px;
+    text-align: center; letter-spacing: .01em;
+  }
+
+  /* KPI grid */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: 1fr; } }
+  .kpi {
+    background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px 18px; border-top: 3px solid var(--line); position: relative;
+  }
+  .kpi.b { border-top-color: var(--accent); }
+  .kpi.r { border-top-color: var(--late); }
+  .kpi.g { border-top-color: var(--won); }
+  .kpi.a { border-top-color: var(--warn); }
+  .kpi .label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+  .kpi .big { font-size: 34px; font-weight: 780; letter-spacing: -.02em; line-height: 1.05; margin: 6px 0 2px; }
+  .kpi .money { font-size: 15px; font-weight: 700; }
+  .kpi.b .money { color: var(--accent); }
+  .kpi.r .money, .kpi.r .big { color: var(--late); }
+  .kpi.g .money, .kpi.g .big { color: var(--won); }
+  .kpi.a .money, .kpi.a .big { color: var(--warn); }
+  .kpi .foot { font-size: 12px; color: var(--ink-faint); }
+
+  /* Controls */
+  .controls {
+    background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 14px 16px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center;
+  }
+  .segwrap { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .segwrap button {
+    border: none; background: var(--panel); color: var(--accent); font: inherit; font-weight: 650;
+    padding: 7px 14px; cursor: pointer; border-right: 1px solid var(--line);
+  }
+  .segwrap button:last-child { border-right: none; }
+  .segwrap button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  select, .search {
+    font: inherit; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--ink);
+  }
+  .search { min-width: 220px; flex: 1 1 220px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); cursor: pointer; user-select: none; }
+  .chk input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  /* Card */
+  .card {
+    background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 14px; font-size: 15px; font-weight: 720; color: var(--accent); letter-spacing: -.01em; }
+
+  /* Chart */
+  .legend { display: flex; gap: 18px; justify-content: center; font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .chart-scroll { overflow-x: auto; }
+  .chart { display: block; width: 100%; min-width: 460px; height: 320px; }
+  .chart text { fill: var(--ink-faint); font-size: 11px; }
+  .chart .gridline { stroke: var(--line); stroke-width: 1; }
+  .chart .axis { stroke: var(--line); stroke-width: 1; }
+  .bar-ontrack { fill: var(--accent); }
+  .bar-late { fill: var(--late); }
+  .chart .xlab { fill: var(--ink-soft); font-weight: 650; }
+  .chart .xsub { fill: var(--ink-faint); }
+  .empty { color: var(--ink-faint); text-align: center; padding: 40px 0; }
+
+  /* Table */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 13px; }
+  thead th {
+    position: sticky; top: 0; background: var(--accent-soft); color: var(--accent);
+    text-align: left; font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+    padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  th.r, td.r { text-align: right; }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--accent-soft); }
+  td.acct { font-weight: 700; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 650; white-space: nowrap; }
+  .pill.open { background: var(--accent-soft); color: var(--accent); }
+  .pill.renewed { background: var(--won-soft); color: var(--won); }
+  .pill.lost { background: var(--late-soft); color: var(--late); }
+  .tag-late { color: var(--late); font-weight: 700; font-size: 11px; }
+  .tag-noq { color: var(--warn); font-weight: 700; font-size: 11px; }
+  .tag-stale { color: var(--warn); font-weight: 700; font-size: 11px; }
+  .stale-date { color: var(--warn); font-weight: 650; }
+  .tablefoot { color: var(--ink-faint); font-size: 12px; padding: 12px 2px 0; }
+
+  .source { color: var(--ink-faint); font-size: 12px; margin-top: 8px; line-height: 1.5; }
+  a.link { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+</style>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">Q</div>
+      <div>
+        <h1>Renewals Dashboard</h1>
+        <div class="sub" id="sub-window"></div>
+      </div>
+    </div>
+    <div class="asof">
+      <strong id="asof"></strong>
+      <span class="badge-proto" id="refresh-note"></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="preview-banner"></div>
+  <div class="notes" id="notes"></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="controls">
+    <div class="segwrap" role="group" aria-label="Time granularity" id="seg-gran">
+      <button data-gran="quarter" aria-pressed="false">Quarterly</button>
+      <button data-gran="month" aria-pressed="true">Monthly</button>
+      <button data-gran="week" aria-pressed="false">Weekly</button>
+    </div>
+    <div class="segwrap" role="group" aria-label="Status filter" id="seg-status">
+      <button data-status="open" aria-pressed="true">Open</button>
+      <button data-status="renewed" aria-pressed="false">Renewed</button>
+      <button data-status="lost" aria-pressed="false">Lost</button>
+      <button data-status="all" aria-pressed="false">All</button>
+    </div>
+    <select id="region" aria-label="Region"></select>
+    <label class="chk"><input type="checkbox" id="lateonly"> Late only</label>
+    <label class="chk"><input type="checkbox" id="noquote"> No quote only</label>
+    <input class="search" id="search" type="search" placeholder="Search account / owner / opp…" aria-label="Search">
+  </div>
+
+  <div class="card">
+    <h2 id="chart-title">UFR ARR by month — open renewals</h2>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--accent)"></span> On track / open</span>
+      <span><span class="swatch" style="background:var(--late)"></span> Late</span>
+    </div>
+    <div class="chart-scroll"><svg class="chart" id="chart" role="img" aria-label="UFR ARR by period"></svg></div>
+  </div>
+
+  <div class="card">
+    <h2>Opportunity detail</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Account</th><th>Opportunity</th><th>Owner</th><th>CSM</th>
+            <th>Region</th><th>Stage</th><th class="r">UFR ARR</th><th>Renewal</th>
+            <th>Next step</th><th>Flags</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="tablefoot" id="tablefoot"></div>
+  </div>
+
+  <p class="source" id="source"></p>
+</div>
+
+<script>
+/*__DATA__*/
+
+(function () {
+  "use strict";
+  var D = window.DASH;
+  var rows = D.rows.map(function (r) {
+    var d = r.renewalDate ? new Date(r.renewalDate + "T00:00:00") : null;
+    return {
+      account: r.account || "", opportunity: r.opportunity || "", owner: r.owner || "",
+      csm: r.csm || "", region: r.region || "", stage: r.stage || "",
+      ufr: +r.ufrArr || 0, date: d, hasQuote: !!r.hasQuote, status: r.status,
+      late: r.late, nextStep: r.nextStep ? new Date(r.nextStep + "T00:00:00") : null
+    };
+  });
+  var asOf = new Date(D.dataAsOf + "T00:00:00");
+  var staleDays = D.staleNextStepDays || 0;
+
+  // Prefer the report's explicit Late? flag; fall back to a date test.
+  function isLate(r) {
+    if (r.status !== "open") return false;
+    if (r.late === true) return true;
+    if (r.late === false) return false;
+    return !!(r.date && r.date < asOf);
+  }
+  function daysSince(d) { return d ? Math.floor((asOf - d) / 86400000) : null; }
+  function isStale(r) {
+    if (r.status !== "open" || !staleDays) return false;
+    var ds = daysSince(r.nextStep);
+    return ds === null || ds > staleDays;
+  }
+  function fmtMoney(n) {
+    return "$" + Math.round(n).toLocaleString("en-US");
+  }
+  function fmtMoneyShort(n) {
+    if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return "$" + Math.round(n / 1e3) + "K";
+    return "$" + Math.round(n);
+  }
+  function fmtDate(d) {
+    if (!d) return "—";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  // ---- header + notes ----
+  document.getElementById("sub-window").textContent =
+    "Up for renewal " + D.windowLabel + " · current quarter: " + D.quarterLabel;
+  document.getElementById("asof").textContent = "Data as of " + D.dataAsOfLabel;
+  document.getElementById("refresh-note").textContent = D.refreshNote || "";
+  if (D.previewBanner) {
+    var pb = document.getElementById("preview-banner");
+    pb.className = "preview-banner";
+    pb.textContent = D.previewBanner;
+  }
+  document.getElementById("notes").innerHTML = D.notesHtml || "";
+  document.getElementById("source").innerHTML = D.sourceHtml || "";
+
+  // ---- KPIs (global, over full dataset) ----
+  var open = rows.filter(function (r) { return r.status === "open"; });
+  var late = open.filter(isLate);
+  var quoted = open.filter(function (r) { return r.hasQuote; });
+  var noq = open.filter(function (r) { return !r.hasQuote; });
+  var renewed = rows.filter(function (r) { return r.status === "renewed"; });
+  var lost = rows.filter(function (r) { return r.status === "lost"; });
+  var sum = function (a) { return a.reduce(function (t, r) { return t + r.ufr; }, 0); };
+  var pct = function (n, d) { return d ? Math.round((n / d) * 100) : 0; };
+
+  var kpis = [
+    { c: "b", label: "Up for renewal (open)", big: open.length, money: fmtMoney(sum(open)), foot: "opportunities · UFR ARR" },
+    { c: "r", label: "Late (open)", big: late.length, money: fmtMoney(sum(late)), foot: pct(late.length, open.length) + "% of open opps" },
+    { c: "b", label: "Quoted (open)", big: quoted.length, money: pct(quoted.length, open.length) + "% quoted", foot: "has Primary Quote # (sent-proxy)" },
+    { c: "a", label: "Not yet quoted (open)", big: noq.length, money: fmtMoney(sum(noq)), foot: "no Primary Quote on opp" },
+    { c: "g", label: "Renewed (closed won)", big: renewed.length, money: fmtMoney(sum(renewed)), foot: "UFR ARR renewed" },
+    { c: "", label: "Closed lost", big: lost.length, money: fmtMoney(sum(lost)), foot: "UFR ARR lost" }
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(function (k) {
+    return '<div class="kpi ' + k.c + '">' +
+      '<div class="label">' + esc(k.label) + '</div>' +
+      '<div class="big num">' + k.big + '</div>' +
+      '<div class="money num">' + esc(k.money) + '</div>' +
+      '<div class="foot">' + esc(k.foot) + '</div></div>';
+  }).join("");
+
+  // ---- region options ----
+  var regions = Array.from(new Set(rows.map(function (r) { return r.region; }).filter(Boolean))).sort();
+  var regionSel = document.getElementById("region");
+  regionSel.innerHTML = '<option value="">All regions</option>' +
+    regions.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join("");
+
+  // ---- state ----
+  var state = { gran: "month", status: "open", region: "", lateonly: false, noquote: false, q: "" };
+
+  function filtered() {
+    return rows.filter(function (r) {
+      if (state.status !== "all" && r.status !== state.status) return false;
+      if (state.region && r.region !== state.region) return false;
+      if (state.lateonly && !isLate(r)) return false;
+      if (state.noquote && r.hasQuote) return false;
+      if (state.q) {
+        var hay = (r.account + " " + r.owner + " " + r.opportunity + " " + r.csm).toLowerCase();
+        if (hay.indexOf(state.q.toLowerCase()) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  // ---- period bucketing ----
+  function periodKey(d) {
+    if (!d) return { key: "none", label: "No date", sub: "" };
+    var y = d.getFullYear();
+    if (state.gran === "month") {
+      return { key: y + "-" + String(d.getMonth() + 1).padStart(2, "0"),
+               label: d.toLocaleDateString("en-US", { month: "short", year: "numeric" }), sort: y * 100 + d.getMonth() };
+    }
+    if (state.gran === "quarter") {
+      // fiscal quarter based on fiscalStartMonth
+      var fsm = D.fiscalStartMonth || 1;
+      var m = d.getMonth() + 1;
+      var offset = (m - fsm + 12) % 12;
+      var fq = Math.floor(offset / 3) + 1;
+      var fy = m >= fsm ? y + 1 : y; // FY named by ending year convention (configurable)
+      return { key: "FY" + (fy % 100) + "Q" + fq, label: "FY" + (fy % 100) + " Q" + fq, sort: fy * 10 + fq };
+    }
+    // week: ISO-ish week starting Monday
+    var t = new Date(d); var day = (t.getDay() + 6) % 7; t.setDate(t.getDate() - day);
+    return { key: t.toISOString().slice(0, 10),
+             label: t.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+             sort: t.getTime() };
+  }
+
+  function buildBuckets(data) {
+    var map = {};
+    data.forEach(function (r) {
+      var p = periodKey(r.date);
+      if (!map[p.key]) map[p.key] = { label: p.label, sort: p.sort || 0, ontrack: 0, lateAmt: 0, count: 0 };
+      map[p.key].count++;
+      if (isLate(r)) map[p.key].lateAmt += r.ufr; else map[p.key].ontrack += r.ufr;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.sort - b.sort; });
+  }
+
+  // ---- chart render ----
+  function renderChart(data) {
+    var buckets = buildBuckets(data);
+    var svg = document.getElementById("chart");
+    var title = document.getElementById("chart-title");
+    var statusLabel = state.status === "all" ? "all renewals" : state.status + " renewals";
+    var granWord = state.gran === "month" ? "month" : state.gran === "quarter" ? "quarter" : "week";
+    title.textContent = "UFR ARR by " + granWord + " — " + statusLabel;
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!buckets.length) {
+      svg.innerHTML = '<text x="50%" y="50%" text-anchor="middle" class="empty">No opportunities match these filters</text>';
+      return;
+    }
+    var W = Math.max(460, buckets.length * 120), H = 320;
+    var padL = 62, padR = 16, padT = 16, padB = 54;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.style.minWidth = W + "px";
+    var max = Math.max.apply(null, buckets.map(function (b) { return b.ontrack + b.lateAmt; }));
+    max = max || 1;
+    // nice ceiling
+    var pow = Math.pow(10, Math.floor(Math.log10(max)));
+    var ceil = Math.ceil(max / (pow / 2)) * (pow / 2);
+    var ns = "http://www.w3.org/2000/svg";
+    function line(x1, y1, x2, y2, cls) { var e = document.createElementNS(ns, "line"); e.setAttribute("x1", x1); e.setAttribute("y1", y1); e.setAttribute("x2", x2); e.setAttribute("y2", y2); e.setAttribute("class", cls); svg.appendChild(e); }
+    function txt(x, y, s, cls, anchor) { var e = document.createElementNS(ns, "text"); e.setAttribute("x", x); e.setAttribute("y", y); if (anchor) e.setAttribute("text-anchor", anchor); if (cls) e.setAttribute("class", cls); e.textContent = s; svg.appendChild(e); }
+    function rect(x, y, w, h, cls) { var e = document.createElementNS(ns, "rect"); e.setAttribute("x", x); e.setAttribute("y", y); e.setAttribute("width", w); e.setAttribute("height", h); e.setAttribute("class", cls); e.setAttribute("rx", "2"); svg.appendChild(e); return e; }
+
+    var ticks = 5;
+    for (var i = 0; i <= ticks; i++) {
+      var val = ceil * i / ticks;
+      var y = padT + plotH - (val / ceil) * plotH;
+      line(padL, y, W - padR, y, "gridline");
+      txt(padL - 8, y + 4, fmtMoneyShort(val), "", "end");
+    }
+    var bw = Math.min(70, plotW / buckets.length * 0.6);
+    var gap = plotW / buckets.length;
+    buckets.forEach(function (b, i) {
+      var cx = padL + gap * i + gap / 2;
+      var x = cx - bw / 2;
+      var hOn = (b.ontrack / ceil) * plotH;
+      var hLate = (b.lateAmt / ceil) * plotH;
+      var yLate = padT + plotH - hLate;
+      var yOn = yLate - hOn;
+      if (hLate > 0) { var rL = rect(x, yLate, bw, hLate, "bar-late"); rL.appendChild(mkTitle(b, "late")); }
+      if (hOn > 0) { var rO = rect(x, yOn, bw, hOn, "bar-ontrack"); rO.appendChild(mkTitle(b, "ontrack")); }
+      txt(cx, H - padB + 20, b.label, "xlab", "middle");
+      txt(cx, H - padB + 36, b.count + (b.count === 1 ? " opp · " : " opps · ") + fmtMoneyShort(b.ontrack + b.lateAmt), "xsub", "middle");
+    });
+    function mkTitle(b, which) {
+      var e = document.createElementNS(ns, "title");
+      e.textContent = b.label + " — on track " + fmtMoneyShort(b.ontrack) + ", late " + fmtMoneyShort(b.lateAmt);
+      return e;
+    }
+    line(padL, padT + plotH, W - padR, padT + plotH, "axis");
+  }
+
+  // ---- table render ----
+  function renderTable(data) {
+    var tb = document.getElementById("tbody");
+    var sorted = data.slice().sort(function (a, b) { return b.ufr - a.ufr; });
+    if (!sorted.length) {
+      tb.innerHTML = '<tr><td colspan="10" class="empty">No opportunities match these filters</td></tr>';
+    } else {
+      tb.innerHTML = sorted.map(function (r) {
+        var flags = [];
+        if (isLate(r)) flags.push('<span class="tag-late">LATE</span>');
+        if (r.status === "open" && !r.hasQuote) flags.push('<span class="tag-noq">NO QUOTE</span>');
+        if (isStale(r)) flags.push('<span class="tag-stale">STALE</span>');
+        var pillCls = r.status;
+        var nextCell = fmtDate(r.nextStep);
+        if (isStale(r) && r.nextStep) nextCell = '<span class="stale-date">' + nextCell + "</span>";
+        return "<tr>" +
+          '<td class="acct">' + esc(r.account) + "</td>" +
+          "<td>" + esc(r.opportunity) + "</td>" +
+          "<td>" + esc(r.owner) + "</td>" +
+          "<td>" + esc(r.csm) + "</td>" +
+          "<td>" + esc(r.region) + "</td>" +
+          '<td><span class="pill ' + pillCls + '">' + esc(r.stage) + "</span></td>" +
+          '<td class="r num">' + fmtMoney(r.ufr) + "</td>" +
+          "<td>" + fmtDate(r.date) + "</td>" +
+          "<td>" + nextCell + "</td>" +
+          "<td>" + (flags.join(" ") || "—") + "</td>" +
+          "</tr>";
+      }).join("");
+    }
+    document.getElementById("tablefoot").textContent =
+      sorted.length + " opportunit" + (sorted.length === 1 ? "y" : "ies") + " · " + fmtMoney(sum(sorted)) + " UFR ARR";
+  }
+
+  function render() {
+    var data = filtered();
+    renderChart(data);
+    renderTable(data);
+  }
+
+  // ---- wire controls ----
+  function wireSeg(id, key) {
+    var grp = document.getElementById(id);
+    grp.addEventListener("click", function (e) {
+      var btn = e.target.closest("button"); if (!btn) return;
+      state[key] = btn.getAttribute("data-" + (key === "gran" ? "gran" : "status"));
+      Array.prototype.forEach.call(grp.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      render();
+    });
+  }
+  wireSeg("seg-gran", "gran");
+  wireSeg("seg-status", "status");
+  regionSel.addEventListener("change", function () { state.region = this.value; render(); });
+  document.getElementById("lateonly").addEventListener("change", function () { state.lateonly = this.checked; render(); });
+  document.getElementById("noquote").addEventListener("change", function () { state.noquote = this.checked; render(); });
+  document.getElementById("search").addEventListener("input", function () { state.q = this.value; render(); });
+
+  render();
+})();
+</script>
