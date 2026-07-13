@@ -50,6 +50,12 @@ pushed to a place Claude *can* read. Recommended: **email the report as a CSV.**
 5. Set the recipient to the mailbox connected to Claude's **Gmail** connector
    (currently `cbercha@qumulo.com`), or a shared inbox that connector can read.
 
+> **Getting a "couldn't render your subscribed report … `<id>` (`<id>`)" email
+> instead of the report?** That's a Salesforce-side render failure (usually the
+> report grown too large for a subscription) — the CSV never sends, so nothing in
+> this repo runs. Shrink the report's date filter and use CSV → Details Only. See
+> the Troubleshooting section in [appsscript/SETUP.md](./appsscript/SETUP.md).
+
 > If your org can't attach CSVs to subscriptions, the alternatives are a
 > Salesforce→Google Sheets sync (Coefficient, a Zap, or native) read via the
 > Google Drive connector, or dropping the CSV into Drive manually each morning.

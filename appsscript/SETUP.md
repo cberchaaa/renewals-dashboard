@@ -100,3 +100,40 @@ handy for testing.)
 - **Changing the look/logic:** `Dashboard.html` here is the same template as the
   repo root `template.html`; edit once and copy across (or keep them in sync via
   clasp).
+
+## Troubleshooting
+
+### "We tried to render your subscribed report … but couldn't for this reason: `<id>` (`<id>`)"
+
+Example seen in Tara's inbox:
+
+> We tried to render your subscribed report, UFR ARR for Managers TARA, but
+> couldn't for this reason: 1899835909-90756 (-267541323)
+
+**This is a Salesforce-side failure, not a bug in this pipeline.** Salesforce
+could not render the report for the subscription, so it sent this error email
+*instead of* the report. No CSV attachment was produced, so the Apps Script (and
+`build.mjs`) never ran — there is nothing to fix in this repo, and re-running the
+refresh job will not help until Salesforce can render the report again. The
+`<number>-<number> (<negative>)` string is a Salesforce internal error reference
+("Gack" id); a Salesforce admin can look it up.
+
+**Most likely cause: the report is too big to render for a subscription.** This
+already happened once — the full **~958-row** report failed the same way, and
+narrowing the "Up for Renewal Date" filter fixed it. If the window has since
+rolled forward (or more opportunities landed), the report can drift back past the
+limit.
+
+**Fix (all on the Salesforce side, in this order):**
+
+1. **Shrink the report.** Tighten the "Up for Renewal Date" filter toward the
+   current quarter and remove unused columns. This is the proven fix.
+2. **Attach as CSV, Details Only.** In the subscription's **Attach results**,
+   prefer **CSV → Details Only** over a formatted/grouped render — fewer things
+   can fail, and it's also what the parser here prefers.
+3. **Re-run the subscription** (Subscribe ▸ run now, or wait for the next
+   scheduled send) and confirm the CSV lands in the inbox.
+4. **If it still fails after shrinking**, the cause is likely a formula/bucket
+   field erroring on the current data, or the subscription's *running user*
+   having lost field-level access to a report column. Hand the error id to a
+   Salesforce admin to confirm.
